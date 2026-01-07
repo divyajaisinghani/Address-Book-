@@ -1,13 +1,32 @@
 <?php
 
 require_once('./includes/functions.inc.php');
-$rows = db_select("SELECT * FROM contacts");
 
-if($rows === false) {
+define('ROWS_PER_PAGE', 6);
+
+$rows = db_select("SELECT COUNT(*) As total_count FROM `contacts`");
+if($rows === false){
+    dd(db_error());
+}
+
+$total_num_of_contacts = $rows[0]['total_count'];
+$num_of_pages = ceil($total_num_of_contacts / ROWS_PER_PAGE);
+
+$current_page = isset($_GET['page']) ? $_GET['page'] : 1;
+
+if($current_page < 1 || $current_page > $num_of_pages) {
+    die("404 not found");
+}
+
+$offset = ($current_page-1)*ROWS_PER_PAGE;
+$row_per_page = ROWS_PER_PAGE;
+
+$rows = db_select("SELECT * FROM contacts LIMIT $offset, $row_per_page");
+
+if($rows === false){
     dd(db_error());
 }
 ?>
-
 
 <!DOCTYPE html>
 <html>
@@ -52,7 +71,7 @@ if($rows === false) {
     <!-- Add a New Contact Link-->
     <div class="row mt50">
         <div class="col s12 right-align">
-            <a class="btn waves-effect waves-light blue lighten-2" href="add-contact.html"><i
+            <a class="btn waves-effect waves-light blue lighten-2" href="add-contact.php"><i
                     class="material-icons left">add</i> Add
                 New</a>
         </div>
@@ -81,13 +100,13 @@ if($rows === false) {
                     foreach($rows as $row):
                     ?>
                     <tr>
-                        <td><img class="circle" src="images/users/<?=$row['image_name']; ?>" alt="" height="60%"></td>
-                        <td><?=$row['first_name'] . " " . $row['last_name']; ?></td>
-                        <td><?=$row['email']; ?></td>
-                        <td><?=$row['birthdate']; ?></td>
-                        <td><?=$row['telephone']; ?></td>
-                        <td><?=$row['address']; ?></td>
-                        <td><a class="btn btn-floating green lighten-2"><i class="material-icons">edit</i></a></td>
+                        <td><img class="circle" src="images/users/<?= get_image_name($row['image_name'], $row['id']) ?>" alt="" height="60%"></td>
+                        <td><?= $row['first_name'] . " " . $row['last_name']; ?></td>
+                        <td><?= $row['email']; ?></td>
+                        <td><?= $row['birthdate']; ?></td>
+                        <td><?= $row['telephone']; ?></td>
+                        <td><?= $row['address']; ?></td>
+                        <td><a class="btn btn-floating green lighten-2" href="edit-contact.php?id=<?=$row['id']?>"><i class="material-icons">edit</i></a></td>
                         <td><a class="btn btn-floating red lighten-2 modal-trigger" href="#deleteModal"><i class="material-icons">delete_forever</i></a>
                         </td>
                     </tr>
@@ -103,13 +122,26 @@ if($rows === false) {
     <div class="row">
         <div class="col s12">
             <ul class="pagination">
-                <li class="disabled"><a href="#!"><i class="material-icons">chevron_left</i></a></li>
-                <li class="active"><a href="#!">1</a></li>
+                <li class="disabled"><a href="?page=<?=($current_page-1)?>"><i class="material-icons">chevron_left</i></a></li>
+                <?php
+
+                for($i=1; $i<=$num_of_pages; $i++):
+                    $styles = $i == $current_page ? "active waves-effect" : "waves-effect";
+                ?>
+                    <li class="<?= $styles; ?>"><a href="?page=<?=$i;?>"><?= $i; ?></a></li>
+                <?php
+                endfor;
+                ?>
+                <!-- <li class="active"><a href"#!">1</a></li?
                 <li class="waves-effect"><a href="#!">2</a></li>
                 <li class="waves-effect"><a href="#!">3</a></li>
                 <li class="waves-effect"><a href="#!">4</a></li>
-                <li class="waves-effect"><a href="#!">5</a></li>
-                <li class="waves-effect"><a href="#!"><i class="material-icons">chevron_right</i></a></li>
+                <li class="waves-effect"><a href="#!">5</a></li> -->
+                <li class="waves-effect">
+                    <a href="?page=<?=($current_page+1)?>">
+                        <i class="material-icons">chevron_right</i>
+                    </a>
+                </li>
             </ul>
         </div>
     </div>
@@ -118,7 +150,7 @@ if($rows === false) {
     <footer class="page-footer p0">
         <div class="footer-copyright ">
             <div class="container">
-                <p class="center-align">© 2020 Study Link Classes</p>
+                <p class="ce nter-align">© 2023 Study Link Classes</p>
             </div>
         </div>
     </footer>
